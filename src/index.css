@@ -1,0 +1,150 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+/* Soft 3D Palette Atmospheric Gradients (#A7F432, #0F1F16, #EAF3E7, #3B8F7B) */
+.bg-palette-canvas {
+  background-color: #eaf3e7;
+  background-image:
+    radial-gradient(ellipse 65% 48% at 10% 4%, rgba(167, 244, 50, 0.24) 0%, transparent 62%),
+    radial-gradient(ellipse 58% 50% at 92% 14%, rgba(59, 143, 123, 0.24) 0%, transparent 64%),
+    radial-gradient(ellipse 55% 45% at 18% 62%, rgba(59, 143, 123, 0.16) 0%, transparent 62%),
+    radial-gradient(ellipse 60% 46% at 88% 88%, rgba(167, 244, 50, 0.2) 0%, transparent 62%),
+    linear-gradient(160deg, #eaf3e7 0%, #dcebd7 46%, #e5f1e2 100%);
+}
+
+.dark .bg-palette-canvas {
+  background-color: #0f1f16;
+  background-image:
+    radial-gradient(ellipse 60% 45% at 12% 4%, rgba(167, 244, 50, 0.13) 0%, transparent 58%),
+    radial-gradient(ellipse 58% 50% at 88% 16%, rgba(59, 143, 123, 0.3) 0%, transparent 62%),
+    radial-gradient(ellipse 52% 44% at 14% 62%, rgba(59, 143, 123, 0.2) 0%, transparent 60%),
+    radial-gradient(ellipse 62% 46% at 86% 88%, rgba(167, 244, 50, 0.11) 0%, transparent 60%),
+    linear-gradient(160deg, #0f1f16 0%, #142b1f 50%, #0b1811 100%);
+}
+
+/* Clean Matte Bento Surfaces (Zero Shadows, Palette Gradients) */
+.soft3d-tile {
+  border-radius: 28px;
+  border: 1px solid rgba(59, 143, 123, 0.24);
+  background: linear-gradient(145deg, #ffffff 0%, #eaf3e7 68%, #dcebd7 100%);
+}
+
+.dark .soft3d-tile {
+  border: 1px solid rgba(59, 143, 123, 0.28);
+  background: linear-gradient(145deg, #1a3728 0%, #13271d 60%, #0f1f16 100%);
+}
+
+.soft3d-lime {
+  border-radius: 28px;
+  border: 1px solid rgba(167, 244, 50, 0.45);
+  background: linear-gradient(140deg, #b8f850 0%, #a7f432 52%, #59b372 100%);
+}
+
+.soft3d-deep {
+  border-radius: 28px;
+  border: 1px solid rgba(59, 143, 123, 0.3);
+  background: linear-gradient(145deg, #1b3b2b 0%, #0f1f16 65%, #09140e 100%);
+}
+
+.soft3d-sage {
+  border-radius: 28px;
+  border: 1px solid rgba(234, 243, 231, 0.22);
+  background: linear-gradient(145deg, #49a58f 0%, #3b8f7b 58%, #256455 100%);
+}
+
+@keyframes marqueeScroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marqueeScroll 34s linear infinite;
+}
+
+.marquee-wrapper:hover .animate-marquee {
+  animation-play-state: paused;
+}
+
+@keyframes orbitSlow {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes orbitReverse {
+  0% {
+    transform: rotate(360deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+.animate-orbit-slow {
+  animation: orbitSlow 38s linear infinite;
+}
+
+.animate-orbit-reverse {
+  animation: orbitReverse 52s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee,
+  .animate-orbit-slow,
+  .animate-orbit-reverse {
+    animation: none;
+  }
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #printable-cv,
+  #printable-cv * {
+    visibility: visible;
+  }
+  #printable-cv {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    background: #ffffff !important;
+    color: #09090b !important;
+    padding: 24px !important;
+    border: none !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}
