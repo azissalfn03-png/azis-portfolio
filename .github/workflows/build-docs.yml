@@ -1,0 +1,38 @@
+name: build-docs
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: build-docs
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Tulis ke docs/ (GitHub Pages)
+        run: |
+          sudo rm -rf docs
+          cp -r dist docs
+          printf "/*    /index.html   200
+" > docs/_redirects
+          touch docs/.nojekyll
+      - name: Commit docs
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A docs
+          git diff --cached --quiet || git commit -m "build: docs dari $GITHUB_SHA"
+          git push
+      - name: Deploy ke Cloudflare Pages
+        run: npx wrangler pages deploy dist --project-name=azis-site --branch=master
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: 6df473c096a5d579bdf0c57facf3d7fc
