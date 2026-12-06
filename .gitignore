@@ -1,6 +1,5 @@
 node_modules/
 build/
-dist/
 coverage/
 .DS_Store
 *.log
@@ -8,5 +7,5 @@ coverage/
 !.env.example
 .aistudio/
 _deploy/
+
 dist/
-docs/
