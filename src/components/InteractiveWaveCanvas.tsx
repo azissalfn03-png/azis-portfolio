@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ThemeMode } from '../types/portfolio';
 
 interface InteractiveWaveCanvasProps {
@@ -6,11 +6,11 @@ interface InteractiveWaveCanvasProps {
 }
 
 const LEVELS_DARK = [
-  { r: 19, g: 43, b: 30 },   // Level 0: dormant cell
-  { r: 30, g: 77, b: 59 },   // Level 1: low
-  { r: 45, g: 116, b: 92 },  // Level 2: medium
-  { r: 89, g: 185, b: 103 }, // Level 3: high
-  { r: 167, g: 244, b: 50 }, // Level 4: peak (#A7F432)
+  { r: 19, g: 43, b: 30 },   // Level 0: tidak ada kontribusi
+  { r: 30, g: 77, b: 59 },   // Level 1
+  { r: 45, g: 116, b: 92 },  // Level 2
+  { r: 89, g: 185, b: 103 }, // Level 3
+  { r: 167, g: 244, b: 50 }, // Level 4 (#A7F432)
 ];
 
 const LEVELS_LIGHT = [
@@ -20,6 +20,15 @@ const LEVELS_LIGHT = [
   { r: 59, g: 143, b: 123 },
   { r: 167, g: 244, b: 50 },
 ];
+
+interface DayCell {
+  date: string;
+  count: number;
+  intensity: string;
+}
+
+const STORAGE_KEY = 'azis_gh_contributions_v1';
+const CACHE_TTL_MS = 6 * 60 * 60 * 1000; // segarkan maksimal tiap 6 jam
 
 const drawRoundedSquare = (
   ctx: CanvasRenderingContext2D,
@@ -46,22 +55,75 @@ export const InteractiveWaveCanvas: React.FC<InteractiveWaveCanvasProps> = ({
   theme,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const pointerRef = useRef<{
-    x: number;
-    y: number;
-    active: boolean;
-    down: boolean;
-  }>({
+  const pointerRef = useRef<{ x: number; y: number; active: boolean }>({
     x: -999,
     y: -999,
     active: false,
-    down: false,
   });
   const themeRef = useRef<ThemeMode>(theme);
+  const dataRef = useRef<Map<string, number> | null>(null);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
 
   useEffect(() => {
     themeRef.current = theme;
   }, [theme]);
+
+  // Muat data kontribusi asli dari GitHub (cache di localStorage agar hemat).
+  useEffect(() => {
+    let cancelled = false;
+
+    const applyData = (days: DayCell[]) => {
+      const map = new Map<string, number>();
+      for (const d of days) map.set(d.date, d.count);
+      dataRef.current = map;
+      if (!cancelled) setStatus('ready');
+    };
+
+    const fetchFresh = async () => {
+      try {
+        const res = await fetch(
+          'https://gh-calendar.rschristian.dev/user/azissalfn03-png',
+          { headers: { Accept: 'application/json' } }
+        );
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = (await res.json()) as { contributions: DayCell[][] };
+        const days = json.contributions.flat();
+        if (!days.length) throw new Error('empty data');
+        applyData(days);
+        try {
+          localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({ savedAt: Date.now(), days })
+          );
+        } catch {
+          // penyimpanan penuh / privat: abaikan, sesi ini tetap pakai data baru
+        }
+      } catch {
+        if (!cancelled) setStatus((s) => (s === 'ready' ? 'ready' : 'error'));
+      }
+    };
+
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const cached = JSON.parse(raw) as { savedAt: number; days: DayCell[] };
+        if (cached.days?.length) {
+          applyData(cached.days);
+          if (Date.now() - cached.savedAt > CACHE_TTL_MS) void fetchFresh();
+        } else {
+          void fetchFresh();
+        }
+      } else {
+        void fetchFresh();
+      }
+    } catch {
+      void fetchFresh();
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -69,9 +131,7 @@ export const InteractiveWaveCanvas: React.FC<InteractiveWaveCanvasProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const reducedMotion = window.matchMedia(
-      '(prefers-reduced-motion: reduce)'
-    ).matches;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const rows = 7;
     let cols = 28;
@@ -83,22 +143,9 @@ export const InteractiveWaveCanvas: React.FC<InteractiveWaveCanvasProps> = ({
     let offsetY = 12;
     let frameId = 0;
 
-    // Persistent energy grid + subtle base pattern + click ripple
+    // Grid energi + riak klik interaktif (baseline dari data GitHub asli)
     let energy = new Float32Array(rows * 60);
     let pinned = new Float32Array(rows * 60);
-    let baseSeed = new Float32Array(rows * 60);
-
-    const initGridSeeds = () => {
-      for (let c = 0; c < 60; c++) {
-        for (let r = 0; r < rows; r++) {
-          const i = r * 60 + c;
-          // Deterministic pleasant GitHub-like organic cluster pattern (0..0.48)
-          const hash = Math.abs(Math.sin(c * 12.9898 + r * 78.233) * 43758.5453) % 1;
-          baseSeed[i] = hash < 0.34 ? 0 : hash < 0.62 ? 0.22 : hash < 0.84 ? 0.44 : 0.68;
-        }
-      }
-    };
-    initGridSeeds();
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
@@ -126,7 +173,7 @@ export const InteractiveWaveCanvas: React.FC<InteractiveWaveCanvasProps> = ({
     const ro = new ResizeObserver(resize);
     ro.observe(canvas);
 
-    const stampAtPointer = (px: number, py: number, boost: number, radiusPx: number) => {
+    const stampAtPointer = (px: number, py: number, radiusPx: number) => {
       const pitch = cellSize + gap;
       for (let c = 0; c < cols; c++) {
         for (let r = 0; r < rows; r++) {
@@ -134,9 +181,8 @@ export const InteractiveWaveCanvas: React.FC<InteractiveWaveCanvasProps> = ({
           const cy = offsetY + r * pitch + cellSize / 2;
           const dist = Math.hypot(cx - px, cy - py);
           if (dist < radiusPx) {
-            const falloff = 1 - dist / radiusPx;
             const i = r * 60 + c;
-            pinned[i] = Math.min(1, Math.max(pinned[i], falloff * boost));
+            pinned[i] = Math.min(1, Math.max(pinned[i], (1 - dist / radiusPx) * 0.9));
           }
         }
       }
@@ -144,40 +190,31 @@ export const InteractiveWaveCanvas: React.FC<InteractiveWaveCanvasProps> = ({
 
     const handleMove = (e: PointerEvent) => {
       const rect = canvas.getBoundingClientRect();
-      const px = e.clientX - rect.left;
-      const py = e.clientY - rect.top;
-      pointerRef.current.x = px;
-      pointerRef.current.y = py;
+      pointerRef.current.x = e.clientX - rect.left;
+      pointerRef.current.y = e.clientY - rect.top;
       pointerRef.current.active = true;
-      if (pointerRef.current.down) {
-        stampAtPointer(px, py, 1, cellSize * 2.6);
+      if (e.buttons > 0) {
+        stampAtPointer(pointerRef.current.x, pointerRef.current.y, cellSize * 2.6);
       }
     };
 
     const handleDown = (e: PointerEvent) => {
       const rect = canvas.getBoundingClientRect();
-      const px = e.clientX - rect.left;
-      const py = e.clientY - rect.top;
-      pointerRef.current.x = px;
-      pointerRef.current.y = py;
+      pointerRef.current.x = e.clientX - rect.left;
+      pointerRef.current.y = e.clientY - rect.top;
       pointerRef.current.active = true;
-      pointerRef.current.down = true;
-      stampAtPointer(px, py, 1, cellSize * 3.1);
-    };
-
-    const handleUp = () => {
-      pointerRef.current.down = false;
+      stampAtPointer(pointerRef.current.x, pointerRef.current.y, cellSize * 3.1);
     };
 
     const handleLeave = () => {
       pointerRef.current.active = false;
-      pointerRef.current.down = false;
     };
 
+    const handleUp = () => window.removeEventListener('pointerup', handleUp);
     canvas.addEventListener('pointermove', handleMove);
     canvas.addEventListener('pointerdown', handleDown);
-    window.addEventListener('pointerup', handleUp);
     canvas.addEventListener('pointerleave', handleLeave);
+    window.addEventListener('pointerup', handleUp);
 
     let time = 0;
     const render = () => {
@@ -188,8 +225,20 @@ export const InteractiveWaveCanvas: React.FC<InteractiveWaveCanvasProps> = ({
       const pitch = cellSize + gap;
       const radius = Math.max(2, Math.round(cellSize * 0.22));
       const hoverRadius = cellSize * 3.8;
+      const data = dataRef.current;
+
+      // Kolom paling kanan = hari ini; mundur ke belakang per kolom.
+      const today = new Date();
+      const todayUtc = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+      const msDay = 86400000;
 
       for (let c = 0; c < cols; c++) {
+        // Baris 0 = Minggu (sama seperti kalender GitHub)
+        const colStartDate = todayUtc - (cols - 1 - c) * 7 * msDay;
+        // Geser agar baris terakhir kolom terakhir = hari ini
+        const dayOfWeekToday = new Date(todayUtc).getUTCDay();
+        const colBase = colStartDate - dayOfWeekToday * msDay;
+
         for (let r = 0; r < rows; r++) {
           const i = r * 60 + c;
           const x = offsetX + c * pitch;
@@ -197,50 +246,45 @@ export const InteractiveWaveCanvas: React.FC<InteractiveWaveCanvasProps> = ({
           const cx = x + cellSize / 2;
           const cy = y + cellSize / 2;
 
-          // Subtle wave modulation on baseline GitHub contribution cells
-          const wave = reducedMotion
-            ? 0
-            : (Math.sin(time * 1.4 - c * 0.28 + r * 0.35) * 0.5 + 0.5) * 0.16;
+          const cellDate = new Date(colBase + r * msDay);
+          const dateKey = cellDate.toISOString().slice(0, 10);
+          const isFuture = cellDate.getTime() > todayUtc;
+
+          const count = isFuture ? -1 : data?.get(dateKey) ?? -1;
+          const base = count < 0 ? 0 : Math.min(1, count / 12);
+
+          const wave = reducedMotion ? 0 : (Math.sin(time * 1.4 - c * 0.28 + r * 0.35) * 0.5 + 0.5) * 0.14;
 
           let hoverBoost = 0;
           if (pointerRef.current.active) {
             const dist = Math.hypot(cx - pointerRef.current.x, cy - pointerRef.current.y);
-            if (dist < hoverRadius) {
-              hoverBoost = Math.pow(1 - dist / hoverRadius, 1.35) * 0.95;
-            }
+            if (dist < hoverRadius) hoverBoost = Math.pow(1 - dist / hoverRadius, 1.35) * 0.9;
           }
 
-          // Slowly fade stamped pins back toward baseline
-          if (pinned[i] > 0) {
-            pinned[i] = Math.max(0, pinned[i] - 0.0045);
-          }
+          if (pinned[i] > 0) pinned[i] = Math.max(0, pinned[i] - 0.0045);
 
-          const targetVal = Math.min(1, Math.max(baseSeed[i] + wave, hoverBoost, pinned[i]));
+          const targetVal = Math.min(1, Math.max(base + wave * (base > 0 ? 1 : 0.25), hoverBoost, pinned[i]));
           energy[i] += (targetVal - energy[i]) * (reducedMotion ? 1 : 0.18);
 
-          // Map continuous energy [0..1] smoothly across the 5 GitHub contribution levels
           const scaled = Math.max(0, Math.min(4, energy[i] * 4));
           const idxLow = Math.floor(scaled);
           const idxHigh = Math.min(4, idxLow + 1);
           const frac = scaled - idxLow;
-
           const c0 = palette[idxLow];
           const c1 = palette[idxHigh];
           const cr = Math.round(c0.r + (c1.r - c0.r) * frac);
           const cg = Math.round(c0.g + (c1.g - c0.g) * frac);
           const cb = Math.round(c0.b + (c1.b - c0.b) * frac);
 
-          // Slight pop scale when hovered or clicked
           const extraScale = hoverBoost > 0.2 || pinned[i] > 0.25 ? Math.min(1.5, (hoverBoost + pinned[i]) * 0.9) : 0;
           const drawSize = cellSize + extraScale;
-          const drawX = x - extraScale / 2;
-          const drawY = y - extraScale / 2;
 
+          ctx.globalAlpha = isFuture ? 0.15 : 1;
           ctx.fillStyle = `rgb(${cr}, ${cg}, ${cb})`;
-          drawRoundedSquare(ctx, drawX, drawY, drawSize, radius);
+          drawRoundedSquare(ctx, x - extraScale / 2, y - extraScale / 2, drawSize, radius);
           ctx.fill();
+          ctx.globalAlpha = 1;
 
-          // Crisp highlight ring on actively hovered cell
           if (hoverBoost > 0.72) {
             ctx.strokeStyle = 'rgba(234, 243, 231, 0.55)';
             ctx.lineWidth = 1;
@@ -249,9 +293,7 @@ export const InteractiveWaveCanvas: React.FC<InteractiveWaveCanvasProps> = ({
         }
       }
 
-      if (!reducedMotion) {
-        frameId = requestAnimationFrame(render);
-      }
+      if (!reducedMotion) frameId = requestAnimationFrame(render);
     };
 
     render();
@@ -261,16 +303,36 @@ export const InteractiveWaveCanvas: React.FC<InteractiveWaveCanvasProps> = ({
       ro.disconnect();
       canvas.removeEventListener('pointermove', handleMove);
       canvas.removeEventListener('pointerdown', handleDown);
-      window.removeEventListener('pointerup', handleUp);
       canvas.removeEventListener('pointerleave', handleLeave);
+      window.removeEventListener('pointerup', handleUp);
     };
-  }, []);
+  }, [status]);
 
   return (
-    <canvas
-      ref={canvasRef}
-      className="w-full h-full block cursor-pointer"
-      aria-label="Interactive GitHub-style contribution grid canvas"
-    />
+    <div className="relative w-full h-full">
+      <canvas
+        ref={canvasRef}
+        className="w-full h-full block cursor-pointer"
+        role="img"
+        aria-label="Kalender kontribusi GitHub azissalfn03-png satu tahun terakhir"
+      />
+      {status === 'loading' && (
+        <div className="absolute inset-0 flex items-center justify-center text-[11px] font-mono text-[#EAF3E7]/60">
+          Memuat kontribusi GitHub...
+        </div>
+      )}
+      {status === 'error' && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-[11px] font-mono text-[#EAF3E7]/60 text-center px-4">
+          <span>Gagal memuat data kontribusi GitHub.</span>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="text-[#A7F432] underline underline-offset-2"
+          >
+            Coba muat ulang
+          </button>
+        </div>
+      )}
+    </div>
   );
 };
