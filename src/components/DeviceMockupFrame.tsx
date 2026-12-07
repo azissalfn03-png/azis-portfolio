@@ -46,6 +46,9 @@ export const DeviceMockupFrame: React.FC<DeviceMockupFrameProps> = ({
         <img
           src={src}
           alt={alt}
+          width={1376}
+          height={768}
+          loading={isModal ? 'eager' : 'lazy'}
           referrerPolicy="no-referrer"
           onError={() => setFailed(true)}
           className={`w-full h-full object-cover object-center block ${

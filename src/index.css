@@ -8,9 +8,34 @@
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
   }
 
+  html,
   body {
     font-family: var(--font-sans);
-    overflow-x: hidden;
+    overflow-x: clip;
+  }
+
+  /* R-39: semua kontrol aktif wajib menampilkan pointer, disabled not-allowed, focus jelas */
+  a[href],
+  button:not(:disabled),
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type='checkbox']:not(:disabled),
+  input[type='radio']:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='tab']:not([aria-disabled='true']),
+  [role='switch']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+
+  :disabled,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid #A7F432;
+    outline-offset: 2px;
   }
 
   h1, h2, h3, .font-display {
@@ -71,6 +96,11 @@
   border-radius: 28px;
   border: 1px solid rgba(234, 243, 231, 0.22);
   background: linear-gradient(145deg, #49a58f 0%, #3b8f7b 58%, #256455 100%);
+}
+
+/* Pita marquee tidak boleh ikut melebarkan halaman di layar sempit (R-03). */
+.marquee-wrapper {
+  contain: paint;
 }
 
 @keyframes marqueeScroll {
