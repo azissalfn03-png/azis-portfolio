@@ -6,35 +6,12 @@
     --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
     --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
-
-    /* Palet DESIGN.md: kertas hangat + tinta hijau tua + aksen terakota tunggal. */
-    --paper: #f3f1e8;
-    --ink: #14261a;
-    --ink-soft: #43574a;
-    --line: rgba(20, 38, 26, 0.14);
-    --accent: #a83e1a;
-    --accent-ink: #f3f1e8;
-    --deep: #0f1f16;
-    --deep-ink: #eaf3e7;
-  }
-
-  .dark {
-    --paper: #0f1f16;
-    --ink: #eaf3e7;
-    --ink-soft: #9eb3a3;
-    --line: rgba(234, 243, 231, 0.16);
-    --accent: #e8804f;
-    --accent-ink: #0f1f16;
-    --deep: #0a1710;
-    --deep-ink: #eaf3e7;
   }
 
   html,
   body {
     font-family: var(--font-sans);
     overflow-x: clip;
-    background: var(--paper);
-    color: var(--ink);
   }
 
   /* R-39: semua kontrol aktif wajib menampilkan pointer, disabled not-allowed, focus jelas */
@@ -57,13 +34,12 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid #A7F432;
     outline-offset: 2px;
   }
 
   h1, h2, h3, .font-display {
     font-family: var(--font-display);
-    letter-spacing: -0.02em;
   }
 
   .font-mono {
@@ -71,105 +47,112 @@
   }
 }
 
-/* ---- Motif identitas: daftar bergaris gaya cetak (DESIGN.md) ---- */
-
-.rule-list {
-  border-top: 1px solid var(--line);
+/* Soft 3D Palette Atmospheric Gradients (#A7F432, #0F1F16, #EAF3E7, #3B8F7B) */
+.bg-palette-canvas {
+  background-color: #eaf3e7;
+  background-image:
+    radial-gradient(ellipse 65% 48% at 10% 4%, rgba(167, 244, 50, 0.24) 0%, transparent 62%),
+    radial-gradient(ellipse 58% 50% at 92% 14%, rgba(59, 143, 123, 0.24) 0%, transparent 64%),
+    radial-gradient(ellipse 55% 45% at 18% 62%, rgba(59, 143, 123, 0.16) 0%, transparent 62%),
+    radial-gradient(ellipse 60% 46% at 88% 88%, rgba(167, 244, 50, 0.2) 0%, transparent 62%),
+    linear-gradient(160deg, #eaf3e7 0%, #dcebd7 46%, #e5f1e2 100%);
 }
 
-.rule-row {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: baseline;
-  gap: 1rem;
-  padding: 1.1rem 0.25rem;
-  border-bottom: 1px solid var(--line);
-  transition: background-color 160ms ease;
+.dark .bg-palette-canvas {
+  background-color: #0f1f16;
+  background-image:
+    radial-gradient(ellipse 60% 45% at 12% 4%, rgba(167, 244, 50, 0.13) 0%, transparent 58%),
+    radial-gradient(ellipse 58% 50% at 88% 16%, rgba(59, 143, 123, 0.3) 0%, transparent 62%),
+    radial-gradient(ellipse 52% 44% at 14% 62%, rgba(59, 143, 123, 0.2) 0%, transparent 60%),
+    radial-gradient(ellipse 62% 46% at 86% 88%, rgba(167, 244, 50, 0.11) 0%, transparent 60%),
+    linear-gradient(160deg, #0f1f16 0%, #142b1f 50%, #0b1811 100%);
 }
 
-@media (min-width: 640px) {
-  .rule-row {
-    grid-template-columns: 3.5rem 1fr auto;
-    padding: 1.35rem 0.5rem;
+/* Clean Matte Bento Surfaces (Zero Shadows, Palette Gradients) */
+.soft3d-tile {
+  border-radius: 28px;
+  border: 1px solid rgba(59, 143, 123, 0.24);
+  background: linear-gradient(145deg, #ffffff 0%, #eaf3e7 68%, #dcebd7 100%);
+}
+
+.dark .soft3d-tile {
+  border: 1px solid rgba(59, 143, 123, 0.28);
+  background: linear-gradient(145deg, #1a3728 0%, #13271d 60%, #0f1f16 100%);
+}
+
+.soft3d-lime {
+  border-radius: 28px;
+  border: 1px solid rgba(167, 244, 50, 0.45);
+  background: linear-gradient(140deg, #b8f850 0%, #a7f432 52%, #59b372 100%);
+}
+
+.soft3d-deep {
+  border-radius: 28px;
+  border: 1px solid rgba(59, 143, 123, 0.3);
+  background: linear-gradient(145deg, #1b3b2b 0%, #0f1f16 65%, #09140e 100%);
+}
+
+.soft3d-sage {
+  border-radius: 28px;
+  border: 1px solid rgba(234, 243, 231, 0.22);
+  background: linear-gradient(145deg, #49a58f 0%, #3b8f7b 58%, #256455 100%);
+}
+
+/* Pita marquee tidak boleh ikut melebarkan halaman di layar sempit (R-03). */
+.marquee-wrapper {
+  contain: paint;
+}
+
+@keyframes marqueeScroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
   }
 }
 
-.rule-row:hover {
-  background: color-mix(in srgb, var(--ink) 4%, transparent);
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marqueeScroll 34s linear infinite;
 }
 
-.rule-index {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  color: var(--ink-soft);
-  font-variant-numeric: tabular-nums;
+.marquee-wrapper:hover .animate-marquee {
+  animation-play-state: paused;
 }
 
-.rule-label {
-  font-size: 0.68rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
+@keyframes orbitSlow {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
 }
 
-/* Label kecil di atas judul: kapital biasa, tanpa kapsul/badge (DESIGN.md). */
-.section-label {
-  font-size: 0.72rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--ink-soft);
+@keyframes orbitReverse {
+  0% {
+    transform: rotate(360deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
 }
 
-/* Blok gelap untuk penutup/pengalaman, bukan seluruh halaman. */
-.deep-block {
-  --accent: #e8804f;
-  --accent-ink: #0f1f16;
-  background: var(--deep);
-  color: var(--deep-ink);
+.animate-orbit-slow {
+  animation: orbitSlow 38s linear infinite;
 }
 
-/* Tombol: radius kecil, satu aksen terakota untuk CTA utama. */
-.btn-solid {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  padding: 0.8rem 1.4rem;
-  border-radius: 6px;
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-weight: 700;
-  font-size: 0.875rem;
-  transition: transform 140ms ease, filter 140ms ease;
-}
-
-.btn-solid:hover {
-  filter: brightness(1.06);
-  transform: translateY(-1px);
-}
-
-.btn-ghost {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  padding: 0.8rem 1.4rem;
-  border-radius: 6px;
-  border: 1px solid var(--line);
-  color: var(--ink);
-  font-weight: 700;
-  font-size: 0.875rem;
-  transition: border-color 140ms ease;
-}
-
-.btn-ghost:hover {
-  border-color: var(--ink);
+.animate-orbit-reverse {
+  animation: orbitReverse 52s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .btn-solid,
-  .btn-ghost,
-  .rule-row {
-    transition: none;
+  .animate-marquee,
+  .animate-orbit-slow,
+  .animate-orbit-reverse {
+    animation: none;
   }
 }
 

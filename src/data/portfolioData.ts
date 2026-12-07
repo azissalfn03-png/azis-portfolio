@@ -331,8 +331,8 @@ export const SKILL_CATEGORIES: SkillCategory[] = [
         level: 80,
         years: '< 1 thn',
         note: {
-          id: 'Mengelola operasional Ziss Store: penjualan, promosi, dan layanan pelanggan',
-          en: 'Managing Ziss Store operations: sales, promotions, and customer support',
+          id: 'Mengelola operasional Ziss Store, penjualan, promosi, dan melayani 20+ pelanggan',
+          en: 'Managing Ziss Store operations, sales, promotions, and serving 20+ customers',
         },
       },
       {
@@ -453,13 +453,13 @@ export const EXPERIENCES: ExperienceItem[] = [
     company: 'Ziss Store',
     location: 'appprem.zisdev.my.id',
     summary: {
-      id: 'Menjual aplikasi premium online lewat toko sendiri (appprem.zisdev.my.id). Menangani penjualan, layanan pelanggan, dan promosi.',
-      en: 'Selling premium apps online through an independent storefront (appprem.zisdev.my.id). Handling sales, customer service, and promotion.',
+      id: 'Menjual aplikasi premium online lewat toko sendiri (appprem.zisdev.my.id). Melayani 20+ pelanggan; menangani penjualan, layanan pelanggan, dan promosi.',
+      en: 'Selling premium apps online through an independent storefront (appprem.zisdev.my.id). Served 20+ customers while handling sales, customer service, and promotion.',
     },
     highlights: [
       {
-        id: 'Menjalankan toko aplikasi premium sejak Januari 2026',
-        en: 'Running the premium app storefront since January 2026',
+        id: 'Melayani 20+ pelanggan aplikasi premium sejak Januari 2026',
+        en: 'Served 20+ premium app customers since January 2026',
       },
       {
         id: 'Menangani alur penjualan, dukungan pelanggan, serta materi promosi secara langsung',
