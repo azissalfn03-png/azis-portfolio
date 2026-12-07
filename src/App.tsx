@@ -1227,35 +1227,21 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Bento Cell 3: Interactive GitHub-Style Contribution Grid (col-span-7) */}
+              {/* Bento Cell 3: Kalender Kontribusi GitHub asli (col-span-7) */}
               <div className="lg:col-span-7 soft3d-deep p-6 md:p-7 flex flex-col justify-between gap-4 text-[#EAF3E7]">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="space-y-1">
-                    <h3 className="font-display text-xl font-bold tracking-[-0.01em]">
-                      {t('Kanvas Kontribusi Interaktif', 'Interactive Contribution Grid')}
-                    </h3>
-                    <p className="text-xs text-[#EAF3E7]/70">
-                      {t(
-                        'Arahkan kursor atau klik kotak untuk menyalakan pola titik ala grafik kontribusi GitHub.',
-                        'Hover or click squares to illuminate the GitHub-style contribution grid.'
-                      )}
-                    </p>
-                  </div>
-                  <div
-                    className="flex items-center gap-1.5 text-[11px] font-mono text-[#EAF3E7]/70 shrink-0"
-                    aria-hidden="true"
-                  >
-                    <span>{t('Kurang', 'Less')}</span>
-                    <span className="w-2.5 h-2.5 rounded-[2px] bg-[#132B1E] border border-[#3B8F7B]/20" />
-                    <span className="w-2.5 h-2.5 rounded-[2px] bg-[#1E4D3B]" />
-                    <span className="w-2.5 h-2.5 rounded-[2px] bg-[#2D745C]" />
-                    <span className="w-2.5 h-2.5 rounded-[2px] bg-[#59B967]" />
-                    <span className="w-2.5 h-2.5 rounded-[2px] bg-[#A7F432]" />
-                    <span>{t('Banyak', 'More')}</span>
-                  </div>
+                <div className="space-y-1">
+                  <h3 className="font-display text-xl font-bold tracking-[-0.01em]">
+                    {t('Kanvas Kontribusi Interaktif', 'Interactive Contribution Grid')}
+                  </h3>
+                  <p className="text-xs text-[#EAF3E7]/70">
+                    {t(
+                      'Data kontribusi GitHub asli, diperbarui otomatis. Arahkan kursor ke kotak untuk melihat jumlah dan tanggalnya.',
+                      'Real GitHub contribution data, updated automatically. Hover a square to see its count and date.'
+                    )}
+                  </p>
                 </div>
 
-                <div className="h-44 rounded-2xl bg-[#09140E] overflow-hidden border border-[#3B8F7B]/25">
+                <div className="rounded-2xl bg-[#09140E] border border-[#3B8F7B]/25 p-4">
                   <InteractiveWaveCanvas theme="dark" />
                 </div>
               </div>
