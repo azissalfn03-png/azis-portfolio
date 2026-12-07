@@ -118,6 +118,8 @@ export const ProfileCustomizerDrawer: React.FC<ProfileCustomizerDrawerProps> = (
             <img
               src={draft.portraitUrl}
               alt={draft.name}
+              width={479}
+              height={727}
               referrerPolicy="no-referrer"
               className="w-16 h-20 object-contain object-top shrink-0"
             />

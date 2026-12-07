@@ -54,28 +54,28 @@ export const SplitTextReveal: React.FC<SplitTextRevealProps> = ({
 
   return (
     <div ref={containerRef}>
-      <Tag className={className} style={style}>
+      <Tag className={className} style={style} aria-label={text}>
         {words.map((word, idx) => (
-          <span
-            key={`${word}-${idx}`}
-            className="inline-block overflow-hidden align-bottom mr-[0.26em] last:mr-0"
-          >
-            <motion.span
-              className="inline-block"
-              initial={{ y: '115%', opacity: 0 }}
-              animate={
-                inView
-                  ? { y: '0%', opacity: 1 }
-                  : { y: '115%', opacity: 0 }
-              }
-              transition={{
-                duration: inView ? 0.55 : 0.35,
-                delay: inView ? delay + idx * stagger : idx * 0.015,
-                ease: [0.16, 1, 0.3, 1],
-              }}
-            >
-              {word}
-            </motion.span>
+          <span key={`${word}-${idx}`} aria-hidden="true">
+            <span className="inline-block overflow-hidden align-bottom mr-[0.26em] last:mr-0">
+              <motion.span
+                className="inline-block"
+                initial={{ y: '115%', opacity: 0 }}
+                animate={
+                  inView
+                    ? { y: '0%', opacity: 1 }
+                    : { y: '115%', opacity: 0 }
+                }
+                transition={{
+                  duration: inView ? 0.55 : 0.35,
+                  delay: inView ? delay + idx * stagger : idx * 0.015,
+                  ease: [0.16, 1, 0.3, 1],
+                }}
+              >
+                {word}
+              </motion.span>
+            </span>
+            {idx < words.length - 1 ? ' ' : null}
           </span>
         ))}
       </Tag>

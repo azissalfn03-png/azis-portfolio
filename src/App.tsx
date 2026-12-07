@@ -70,7 +70,8 @@ export default function App() {
   const [theme, setTheme] = useState<ThemeMode>(() => {
     try {
       const saved = localStorage.getItem(THEME_STORAGE_KEY);
-      return saved === 'light' ? 'light' : 'dark';
+      if (saved === 'light' || saved === 'dark') return saved;
+      return window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
     } catch {
       return 'dark';
     }
@@ -385,15 +386,19 @@ export default function App() {
   ];
 
   return (
-    <div className="min-h-screen bg-palette-canvas text-[#0F1F16] dark:text-[#EAF3E7] transition-colors duration-200">
+    <div id="top" className="min-h-screen bg-palette-canvas text-[#0F1F16] dark:text-[#EAF3E7] transition-colors duration-200 overflow-x-clip">
       <MagneticCursor lang={lang} />
 
       {/* Strict 3-Zone Top Bar Contract + Scroll Progress */}
       <header className="sticky top-0 z-40 border-b border-[#3B8F7B]/20 bg-[#EAF3E7]/90 dark:bg-[#0F1F16]/90">
         <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-8">
           <a
-            href="#"
-            onClick={() => playTactileClick(soundEnabled, 520)}
+            href="#top"
+            onClick={(e) => {
+              e.preventDefault();
+              playTactileClick(soundEnabled, 520);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
             className="font-display text-lg font-extrabold tracking-tight text-[#0F1F16] dark:text-[#EAF3E7] whitespace-nowrap shrink-0"
           >
             {profile.name}
@@ -480,7 +485,7 @@ export default function App() {
             setHeroParallax({ x: nx, y: ny });
           }}
           onMouseLeave={() => setHeroParallax({ x: 0, y: 0 })}
-          className="max-w-7xl mx-auto px-6 pt-8 pb-14 md:pt-12 md:pb-20"
+          className="max-w-7xl mx-auto px-6 pt-8 pb-14 md:pt-12 md:pb-20 overflow-x-clip"
         >
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-end">
             {/* Unboxed Left Editorial Column */}
@@ -516,7 +521,7 @@ export default function App() {
                   onClick={() => playTactileClick(soundEnabled, 600)}
                   className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-2xl text-sm font-bold bg-gradient-to-br from-[#B8F850] via-[#A7F432] to-[#59B372] text-[#0F1F16] hover:-translate-y-0.5 transition-transform whitespace-nowrap shrink-0"
                 >
-                  <span>{t('Jelajahi Karya', 'Explore Works')}</span>
+                  <span>{t('Lihat Proyek Pilihan', 'View Selected Works')}</span>
                   <ArrowRight className="w-4 h-4" />
                 </a>
 
@@ -628,6 +633,9 @@ export default function App() {
                 <img
                   src={profile.portraitUrl}
                   alt={profile.name}
+                  width={479}
+                  height={727}
+                  fetchPriority="high"
                   referrerPolicy="no-referrer"
                   className="w-full max-w-[430px] lg:max-w-[480px] max-h-[540px] lg:max-h-[600px] object-contain object-bottom select-none [mask-image:linear-gradient(to_bottom,black_86%,transparent_100%)]"
                 />
@@ -803,19 +811,17 @@ export default function App() {
           whileInView={{ opacity: 1, y: 0, scale: 1 }}
           viewport={{ once: false, amount: 0.15 }}
           transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-          className="marquee-wrapper border-y border-[#3B8F7B]/30 bg-gradient-to-r from-[#DCEAD7] via-[#EAF3E7] to-[#3B8F7B]/25 dark:from-[#0F1F16] dark:via-[#183526] dark:to-[#3B8F7B]/35 py-3.5 overflow-hidden select-none"
+          className="marquee-wrapper relative overflow-hidden border-y border-[#3B8F7B]/30 bg-gradient-to-r from-[#DCEAD7] via-[#EAF3E7] to-[#3B8F7B]/25 dark:from-[#0F1F16] dark:via-[#183526] dark:to-[#3B8F7B]/35 py-3.5 select-none"
           aria-hidden="true"
         >
           <div className="animate-marquee text-xs font-mono font-semibold tracking-wide text-[#0F1F16]/85 dark:text-[#EAF3E7]/90 whitespace-nowrap">
             {[0, 1].map((dup) => (
               <div key={dup} className="flex items-center gap-8 pr-8">
-                <span>{t('PROYEK WEB & APLIKASI 2026', 'WEB & APP PROJECTS 2026')}</span>
+                <span>HTML · CSS · JAVASCRIPT</span>
                 <span className="text-[#246A5A] dark:text-[#A7F432]">◆</span>
-                <span>{t('ZISS DEV — WEBSITE & APLIKASI BISNIS', 'ZISS DEV — WEBSITES & BUSINESS APPS')}</span>
+                <span>PHP · LARAVEL · PYTHON</span>
                 <span className="text-[#246A5A] dark:text-[#A7F432]">◆</span>
-                <span>{t('ZISS STORE — APLIKASI PREMIUM', 'ZISS STORE — PREMIUM APPS')}</span>
-                <span className="text-[#246A5A] dark:text-[#A7F432]">◆</span>
-                <span>HTML · CSS · JAVASCRIPT · PHP · LARAVEL · PYTHON</span>
+                <span>{t('PONOROGO, JAWA TIMUR', 'PONOROGO, EAST JAVA')}</span>
                 <span className="text-[#246A5A] dark:text-[#A7F432]">◆</span>
                 <span>{t('TERBUKA UNTUK PROYEK WEB & KOLABORASI', 'OPEN FOR WEB PROJECTS & COLLABORATION')}</span>
                 <span className="text-[#246A5A] dark:text-[#A7F432]">◆</span>
@@ -824,7 +830,7 @@ export default function App() {
           </div>
         </motion.div>
 
-        {/* Section 1: Selected Works — True Asymmetric Bento Grid */}
+        {/* Section 1: Selected Works: Asymmetric Bento Grid */}
         <section id="works" className="border-t border-[#3B8F7B]/20">
           <div className="max-w-7xl mx-auto px-6 py-20 md:py-24 space-y-12">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
@@ -1086,6 +1092,9 @@ export default function App() {
                     <img
                       src={profile.portraitUrl}
                       alt={profile.name}
+                      width={479}
+                      height={727}
+                      loading="lazy"
                       referrerPolicy="no-referrer"
                       className="w-24 h-28 object-contain object-top shrink-0"
                     />
@@ -1769,7 +1778,14 @@ export default function App() {
             <a href="#contact" className="hover:text-[#0F1F16] dark:hover:text-[#A7F432]">
               {t('Kontak', 'Contact')}
             </a>
-            <a href="#" className="hover:text-[#0F1F16] dark:hover:text-[#A7F432]">
+            <a
+              href="#top"
+              onClick={(e) => {
+                e.preventDefault();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="hover:text-[#0F1F16] dark:hover:text-[#A7F432]"
+            >
               {t('Kembali ke Atas', 'Back to Top')}
             </a>
           </div>

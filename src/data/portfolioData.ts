@@ -48,35 +48,13 @@ export const DEFAULT_PROFILE: ProfileData = {
   portraitUrl: DEFAULT_PORTRAIT_URL,
 };
 
-export const HERO_METRICS = [
-  {
-    value: '5',
-    label: { id: 'Proyek Web & Aplikasi', en: 'Web & App Projects' },
-  },
-  {
-    value: '2026',
-    label: { id: 'Mulai Berwirausaha', en: 'Started Entrepreneurship' },
-  },
-  {
-    value: '20+',
-    label: { id: 'Pelanggan Aplikasi Premium', en: 'Premium App Customers' },
-  },
-  {
-    value: '3',
-    label: {
-      id: 'Brand (Jizss Cpny, Ziss Store, Ziss Dev)',
-      en: 'Brands (Jizss Cpny, Ziss Store, Ziss Dev)',
-    },
-  },
-];
-
 export const PROJECTS: ProjectItem[] = [
   {
     id: 'ziss-store',
     slug: 'ziss-store-toko-online-aplikasi-premium',
     title: {
-      id: 'Ziss Store — Toko Online Aplikasi Premium',
-      en: 'Ziss Store — Premium App Online Store',
+      id: 'Ziss Store: Toko Online Aplikasi Premium',
+      en: 'Ziss Store: Premium App Online Store',
     },
     category: 'website',
     categoryLabel: { id: 'Website & E-Commerce', en: 'Website & E-Commerce' },
@@ -103,7 +81,7 @@ export const PROJECTS: ProjectItem[] = [
     },
     stack: ['HTML', 'CSS', 'JavaScript', 'PHP'],
     metrics: [
-      { label: { id: 'Pelanggan', en: 'Customers' }, value: '20+' },
+      { label: { id: 'Katalog Produk', en: 'Catalog Products' }, value: '3' },
       { label: { id: 'Beroperasi Sejak', en: 'Operating Since' }, value: 'Jan 2026' },
       { label: { id: 'Jenis', en: 'Type' }, value: 'E-Commerce' },
     ],
@@ -418,6 +396,29 @@ export const SERVICES: ServiceItem[] = [
       { id: 'Layanan pelanggan dan bantuan pemesanan langsung', en: 'Direct ordering assistance and customer support' },
     ],
     timeline: { id: 'Disesuaikan kebutuhan', en: 'Tailored to requirements' },
+  },
+];
+
+// Angka di hero dihitung dari jumlah objek nyata di data ini, jadi selalu sinkron dengan isi situs.
+export const HERO_METRICS = [
+  {
+    value: String(PROJECTS.length),
+    label: { id: 'Proyek Web & Aplikasi', en: 'Web & App Projects' },
+  },
+  {
+    value: '2026',
+    label: { id: 'Mulai Berwirausaha', en: 'Started Entrepreneurship' },
+  },
+  {
+    value: String(SERVICES.length),
+    label: { id: 'Lini Layanan Ziss Dev', en: 'Ziss Dev Service Lines' },
+  },
+  {
+    value: '3',
+    label: {
+      id: 'Brand (Jizss Cpny, Ziss Store, Ziss Dev)',
+      en: 'Brands (Jizss Cpny, Ziss Store, Ziss Dev)',
+    },
   },
 ];
 
