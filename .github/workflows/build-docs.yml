@@ -26,10 +26,11 @@ jobs:
       - run: npm ci
 
       # Data kontribusi via REST Commits API per repo (akurat, tanpa spillover
-      # Search API). Query semua repo tiap run: ~1258 commit, <1 menit.
+      # Search API). GITHUB_TOKEN bawaan hanya melihat repo publik, jadi pakai
+      # PAT (secret CONTRIBUTIONS_PAT) agar 8 repo privat ikut terhitung.
       - name: Perbarui data kontribusi
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.CONTRIBUTIONS_PAT }}
         run: node scripts/update-contributions.mjs
 
       - run: npm run build
