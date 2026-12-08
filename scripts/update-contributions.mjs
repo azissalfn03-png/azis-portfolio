@@ -88,6 +88,25 @@ for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 7)) {
     sleep(5000);
     continue;
   }
+
+  // Validasi hasil: bandingkan dengan total_count resmi. Kalau hasil pagination
+  // lebih kecil (rate limit memotong halaman di tengah), buang dan pakai data lama.
+  let expected = 0;
+  try {
+    expected = Number(
+      execFileSync('gh', ['api', `search/commits?q=author:${LOGIN}+committer-date:${from}..${toKeyStr}&per_page=1`, '--jq', '.total_count'], { encoding: 'utf8' }).trim(),
+    );
+  } catch {
+    expected = -1;
+  }
+  const got = out.split('\n').filter((l) => /^20\d{2}-\d{2}-\d{2}$/.test(l.trim())).length;
+  if (expected >= 0 && got < expected) {
+    failed += 1;
+    console.error(`rentang ${from}..${toKeyStr} parsial: dapat ${got}, seharusnya ${expected}. Diabaikan.`);
+    sleep(3000);
+    continue;
+  }
+
   for (const line of out.split('\n')) {
     const key = line.trim();
     if (/^20\d{2}-\d{2}-\d{2}$/.test(key)) byDay.set(key, (byDay.get(key) || 0) + 1);
