@@ -107,9 +107,11 @@ for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 7)) {
     continue;
   }
 
+  // Search API kadang memasukkan commit di luar rentang (spillover melewati
+  // batas akhir); buang agar tidak dobel dengan rentang minggu berikutnya.
   for (const line of out.split('\n')) {
     const key = line.trim();
-    if (/^20\d{2}-\d{2}-\d{2}$/.test(key)) byDay.set(key, (byDay.get(key) || 0) + 1);
+    if (/^20\d{2}-\d{2}-\d{2}$/.test(key) && key >= from && key <= toKeyStr) byDay.set(key, (byDay.get(key) || 0) + 1);
   }
   sleep(PAUSE_MS);
 }
