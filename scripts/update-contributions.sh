@@ -8,14 +8,20 @@ cd "$(dirname "$0")/.."
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-# 13 bulan terakhir, digabung jadi 365 hari.
-for q in \
-  "2025-12-08..2025-12-31" \
-  "2026-01-01..2026-01-31" "2026-02-01..2026-02-28" "2026-03-01..2026-03-31" \
-  "2026-04-01..2026-04-30" "2026-05-01..2026-05-31" "2026-06-01..2026-06-30" \
-  "2026-07-01..2026-07-31" "2026-08-01..2026-08-31" "2026-09-01..2026-09-30" \
-  "2026-10-01..2026-10-31" "2026-11-01..2026-11-30" "2026-12-01..2026-12-31"; do
-  slug=$(echo "$q" | tr '.' '-')
+# 13 bulan terakhir, digabung jadi 365 hari. Rentang digenerate dari tanggal hari ini
+# supaya tidak perlu diubah manual tiap tahun.
+ranges=()
+for i in 12 11 10 9 8 7 6 5 4 3 2 1 0; do
+  start=$(node -e "const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-$i);console.log(d.toISOString().slice(0,10))")
+  end=$(node -e "const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-$i+1);d.setDate(0);console.log(d.toISOString().slice(0,10))")
+  ranges+=("$start..$end")
+done
+# bulan berjalan: dari tanggal 1 sampai hari ini
+today=$(date +%F)
+first_of_month=$(date +%Y-%m-01)
+ranges+=("${first_of_month}..${today}")
+
+for q in "${ranges[@]}"; do
   gh api "search/commits?q=author:azissalfn03-png+committer-date:${q}&per_page=100&sort=committer-date&order=asc" \
     --paginate --jq '.items[] | .commit.author.date[0:10]' 2>/dev/null \
     | grep -E '^20[0-9]{2}-' >> "$TMP/all.txt" || true

@@ -17,11 +17,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
+
+      # Perbarui data kontribusi GitHub asli (termasuk repo privat) sebelum build.
+      # GH_TOKEN = token bawaan Actions; query pencarian commit memakai
+      # author:azissalfn03-png yang mencakup repo privat milik user yang sama
+      # karena token dibuat dari repo itu sendiri.
+      - name: Perbarui data kontribusi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash scripts/update-contributions.sh
+
       - run: npm run build
       - name: Tulis ke docs/ (GitHub Pages)
         run: |
@@ -29,10 +41,10 @@ jobs:
           cp -r dist docs
           printf "/*    /index.html   200\n" > docs/_redirects
           touch docs/.nojekyll
-      - name: Commit docs
+      - name: Commit docs + data kontribusi
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A docs
-          git diff --cached --quiet || git commit -m "build: docs dari $GITHUB_SHA"
+          git add -A docs src/data/contributions.json
+          git diff --cached --quiet || git commit -m "build: docs + data kontribusi dari $GITHUB_SHA"
           git push
