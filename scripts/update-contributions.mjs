@@ -1,30 +1,35 @@
-// Bangkitkan src/data/contributions.json dari REST Commits API (author commit per hari).
-// Mencakup repo privat milik user bila token punya akses (repo:read / GITHUB_TOKEN Actions).
+// Bangkitkan src/data/contributions.json dari REST Commits API per repo.
+// Meniru kalender profil GitHub: SEMUA commit (termasuk merge) milik user di
+// repo miliknya sendiri (publik + privat), dikelompokkan per TANGGAL ZONA USER
+// (WIB, UTC+7) — bukan UTC. Commit jam malam WIB tidak boleh bergeser hari.
 //
-// Dipakai REST /repos/{owner}/{repo}/commits?since=..&until=.. (UTC, inklusif di kedua ujung)
-// BUKAN Search API: Search API punya spillover di luar rentang + batas 30 req/menit + 1000 hasil.
-// REST: 5000 req/jam, 100 commit/halaman, rentang waktu presisi.
+// BUKAN Search API: punya spillover di luar rentang + batas 30 req/menit + 1.000 hasil.
+// REST: 5.000 req/jam, 100 commit/halaman, rentang waktu presisi.
 //
 // Pemakaian:  GH_TOKEN=... node scripts/update-contributions.mjs
+// Catatan CI: GITHUB_TOKEN bawaan hanya melihat repo publik; pakai PAT
+// (secret CONTRIBUTIONS_PAT) agar repo privat ikut terhitung.
 
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 
 const LOGIN = 'azissalfn03-png';
 const OUT = 'src/data/contributions.json';
+const TZ_OFFSET_MIN = 7 * 60; // WIB
 
 const pad = (n) => String(n).padStart(2, '0');
 const toKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
-const today = new Date();
-today.setHours(0, 0, 0, 0);
-const windowStart = new Date(today);
-windowStart.setDate(windowStart.getDate() - 364);
+const now = new Date();
+const todayLocal = new Date(now.getTime() + TZ_OFFSET_MIN * 60000);
+todayLocal.setUTCHours(0, 0, 0, 0);
+
+const windowStartUtc = new Date(todayLocal.getTime() - 364 * 86400000 - TZ_OFFSET_MIN * 60000);
 
 const gh = (args) => execFileSync('gh', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 });
 
-// Semua repo yang terlihat token ini (publik + privat), fork diskip karena commit
-// ke fork tidak dihitung GitHub di kalender profil.
+// Semua repo milik user (publik + privat), fork diskip — commit ke fork tidak
+// dihitung GitHub di kalender profil.
 const repoList = JSON.parse(
   gh(['repo', 'list', LOGIN, '--limit', '100', '--json', 'name,isFork']),
 ).filter((r) => !r.isFork).map((r) => r.name);
@@ -32,12 +37,14 @@ const repoList = JSON.parse(
 const byDay = new Map();
 const add = (key, n) => byDay.set(key, (byDay.get(key) || 0) + n);
 
+const firstDay = toKey(new Date(windowStartUtc.getTime() + TZ_OFFSET_MIN * 60000));
+const lastDay = toKey(todayLocal);
+
 for (const repo of repoList) {
-  // Jadwal annual ala GitHub: Sunday 364 hari lalu s/d hari ini.
-  // --paginate sendiri mengelola halaman; JANGAN campur param page eksplisit.
+  // --paginate mengelola halaman; JANGAN campur param page eksplisit.
   const args = [
     'api', '--paginate', '--slurp',
-    `repos/${LOGIN}/${repo}/commits?author=${LOGIN}&since=${windowStart.toISOString()}&per_page=100`,
+    `repos/${LOGIN}/${repo}/commits?author=${LOGIN}&since=${windowStartUtc.toISOString()}&per_page=100`,
   ];
   let batches;
   try {
@@ -51,8 +58,9 @@ for (const repo of repoList) {
   for (const c of commits) {
     if (seen.has(c.sha)) continue;
     seen.add(c.sha);
-    const key = c.commit.committer.date.slice(0, 10);
-    if (key >= toKey(windowStart) && key <= toKey(today)) add(key, 1);
+    const local = new Date(new Date(c.commit.committer.date).getTime() + TZ_OFFSET_MIN * 60000);
+    const key = toKey(local);
+    if (key >= firstDay && key <= lastDay) add(key, 1);
   }
   console.log(`repo ${repo}: ${seen.size} commit unik`);
 }
@@ -60,8 +68,7 @@ for (const repo of repoList) {
 // Hari tanpa commit di repo mana pun = 0 (hasil penuh per-run, tanpa cache).
 const out = [];
 for (let i = 364; i >= 0; i--) {
-  const d = new Date(today);
-  d.setDate(d.getDate() - i);
+  const d = new Date(todayLocal.getTime() - i * 86400000);
   const key = toKey(d);
   out.push({ date: key, count: byDay.get(key) || 0 });
 }
