@@ -26,13 +26,12 @@ jobs:
       - run: npm ci
 
       # Perbarui data kontribusi GitHub asli (termasuk repo privat) sebelum build.
-      # GH_TOKEN = token bawaan Actions; query pencarian commit memakai
-      # author:azissalfn03-png yang mencakup repo privat milik user yang sama
-      # karena token dibuat dari repo itu sendiri.
+      # Skrip memakai Search API per minggu via gh; token bawaan cukup karena repo
+      # privat milik pemilik repo ini. Data lama dipertahankan bila ada rentang gagal.
       - name: Perbarui data kontribusi
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: bash scripts/update-contributions.sh
+        run: node scripts/update-contributions.mjs
 
       - run: npm run build
       - name: Tulis ke docs/ (GitHub Pages)
