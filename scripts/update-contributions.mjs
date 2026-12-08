@@ -76,18 +76,31 @@ for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 7)) {
   if (getSearchRemaining() < 4) sleep(60000);
 
   let out = '';
-  try {
-    out = execFileSync(
-      'gh',
-      ['api', '--paginate', `search/commits?q=author:${LOGIN}+committer-date:${from}..${toKeyStr}&per_page=100&sort=committer-date&order=asc`, '--jq', '.items[] | .commit.committer.date[0:10]'],
-      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
-    );
-  } catch (err) {
-    failed += 1;
-    console.error(`rentang ${from}..${toKeyStr} gagal: ${String(err.stderr || err.message).slice(0, 100)}`);
-    sleep(5000);
-    continue;
+  let attempt = 0;
+  while (attempt < 3) {
+    try {
+      out = execFileSync(
+        'gh',
+        ['api', '--paginate', `search/commits?q=author:${LOGIN}+committer-date:${from}..${toKeyStr}&per_page=100&sort=committer-date&order=asc`, '--jq', '.items[] | .commit.committer.date[0:10]'],
+        { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+      );
+      break;
+    } catch (err) {
+      attempt += 1;
+      const secondary = /secondary rate limit/i.test(String(err.stderr || err.message));
+      if (attempt < 3 && secondary) {
+        console.error(`rentang ${from}..${toKeyStr} kena secondary limit, tunggu 65 detik (coba ${attempt}/3)`);
+        sleep(65000);
+        continue;
+      }
+      failed += 1;
+      console.error(`rentang ${from}..${toKeyStr} gagal: ${String(err.stderr || err.message).slice(0, 100)}`);
+      sleep(5000);
+      out = '';
+      break;
+    }
   }
+  if (!out) continue;
 
   // Validasi hasil: bandingkan dengan total_count resmi. Kalau hasil pagination
   // lebih kecil (rate limit memotong halaman di tengah), buang dan pakai data lama.
@@ -105,6 +118,11 @@ for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 7)) {
     console.error(`rentang ${from}..${toKeyStr} parsial: dapat ${got}, seharusnya ${expected}. Diabaikan.`);
     sleep(3000);
     continue;
+  }
+  if (expected >= 0 && got > expected) {
+    // Spillover Search API: commit di luar batas akhir ikut terkirim. Hitung
+    // hanya hari dalam rentang agar tidak dobel dengan minggu berikutnya.
+    console.error(`rentang ${from}..${toKeyStr} spillover: dapat ${got}, seharusnya ${expected}. Dipangkas ke rentang.`);
   }
 
   // Search API kadang memasukkan commit di luar rentang (spillover melewati
