@@ -79,7 +79,7 @@ for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 7)) {
   try {
     out = execFileSync(
       'gh',
-      ['api', '--paginate', `search/commits?q=author:${LOGIN}+committer-date:${from}..${toKeyStr}&per_page=100&sort=committer-date&order=asc`, '--jq', '.items[] | .commit.author.date[0:10]'],
+      ['api', '--paginate', `search/commits?q=author:${LOGIN}+committer-date:${from}..${toKeyStr}&per_page=100&sort=committer-date&order=asc`, '--jq', '.items[] | .commit.committer.date[0:10]'],
       { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
     );
   } catch (err) {
