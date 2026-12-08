@@ -31,8 +31,8 @@ const gh = (args) => execFileSync('gh', args, { encoding: 'utf8', stdio: ['ignor
 // Semua repo milik user (publik + privat), fork diskip — commit ke fork tidak
 // dihitung GitHub di kalender profil.
 const repoList = JSON.parse(
-  gh(['repo', 'list', LOGIN, '--limit', '100', '--json', 'name,isFork']),
-).filter((r) => !r.isFork).map((r) => r.name);
+  gh(['repo', 'list', LOGIN, '--limit', '100', '--json', 'name,isFork,createdAt']),
+).filter((r) => !r.isFork).map((r) => ({ name: r.name, createdAt: new Date(r.createdAt) }));
 
 const byDay = new Map();
 const add = (key, n) => byDay.set(key, (byDay.get(key) || 0) + n);
@@ -40,7 +40,7 @@ const add = (key, n) => byDay.set(key, (byDay.get(key) || 0) + n);
 const firstDay = toKey(new Date(windowStartUtc.getTime() + TZ_OFFSET_MIN * 60000));
 const lastDay = toKey(todayLocal);
 
-for (const repo of repoList) {
+for (const { name: repo, createdAt } of repoList) {
   // --paginate mengelola halaman; JANGAN campur param page eksplisit.
   const args = [
     'api', '--paginate', '--slurp',
@@ -58,6 +58,8 @@ for (const repo of repoList) {
   for (const c of commits) {
     if (seen.has(c.sha)) continue;
     seen.add(c.sha);
+    // GitHub tidak menghitung commit backdate (lebih tua dari repo dibuat).
+    if (new Date(c.commit.committer.date) < createdAt) continue;
     const local = new Date(new Date(c.commit.committer.date).getTime() + TZ_OFFSET_MIN * 60000);
     const key = toKey(local);
     if (key >= firstDay && key <= lastDay) add(key, 1);
