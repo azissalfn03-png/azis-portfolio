@@ -38,7 +38,7 @@ jobs:
       - name: Perbarui data kontribusi
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          CONTRIBUTIONS_PAUSE_MS: "3000"
+          CONTRIBUTIONS_PAUSE_MS: "10000"
         run: node scripts/update-contributions.mjs
 
       - run: npm run build
