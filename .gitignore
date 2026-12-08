@@ -9,3 +9,4 @@ coverage/
 _deploy/
 
 dist/
+.contributions-cache.json
