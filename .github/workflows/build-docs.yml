@@ -25,22 +25,11 @@ jobs:
           cache: npm
       - run: npm ci
 
-      # Cache per-hari kontribusi: run berikutnya hanya query minggu yang belum final.
-      # v2: cache lama berisi nilai salah dari run sebelum skrip diperbaiki
-      # (author.date/pagination terpotong) — diinvalidasi agar dihitung ulang.
-      - uses: actions/cache@v4
-        with:
-          path: .contributions-cache.json
-          key: contributions-cache-v2-${{ github.run_id }}
-          restore-keys: contributions-cache-v2-
-
-      # Perbarui data kontribusi GitHub asli (termasuk repo privat) sebelum build.
-      # Skrip memakai Search API per minggu via gh; token bawaan cukup karena repo
-      # privat milik pemilik repo ini. Data lama dipertahankan bila ada rentang gagal.
+      # Data kontribusi via REST Commits API per repo (akurat, tanpa spillover
+      # Search API). Query semua repo tiap run: ~1258 commit, <1 menit.
       - name: Perbarui data kontribusi
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          CONTRIBUTIONS_PAUSE_MS: "10000"
         run: node scripts/update-contributions.mjs
 
       - run: npm run build
